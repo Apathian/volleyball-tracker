@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Volleyball Slices Tracker</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #ffffff;
+      --bg-secondary: #f5f5f3;
+      --bg-tertiary: #ededea;
+      --text: #1a1a18;
+      --text-secondary: #6b6b67;
+      --border: rgba(0,0,0,0.12);
+      --border-strong: rgba(0,0,0,0.25);
+      --red: #A32D2D;
+      --red-bg: #FCEBEB;
+      --green: #3B6D11;
+      --radius-md: 8px;
+      --radius-lg: 12px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1c1c1a;
+        --bg-secondary: #262624;
+        --bg-tertiary: #2e2e2b;
+        --text: #f0efe8;
+        --text-secondary: #9a9a94;
+        --border: rgba(255,255,255,0.1);
+        --border-strong: rgba(255,255,255,0.2);
+        --red: #f09595;
+        --red-bg: #3a1a1a;
+        --green: #97C459;
+      }
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg-tertiary);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 2rem 1rem;
+    }
+
+    .container { max-width: 720px; margin: 0 auto; }
+
+    .header { margin-bottom: 2rem; }
+    .header h1 { font-size: 26px; font-weight: 600; color: var(--text); }
+    .header p { font-size: 14px; color: var(--text-secondary); margin-top: 6px; line-height: 1.6; }
+
+    .tabs { display: flex; gap: 8px; margin-bottom: 1.5rem; flex-wrap: wrap; }
+    .tab {
+      padding: 7px 18px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-size: 14px;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .tab.active {
+      background: var(--bg-secondary);
+      color: var(--text);
+      border-color: var(--border-strong);
+      font-weight: 500;
+    }
+    .tab:hover:not(.active) { background: var(--bg-secondary); }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 10px;
+      margin-bottom: 1.5rem;
+    }
+    .metric {
+      background: var(--bg-secondary);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+    }
+    .metric-label { font-size: 12px; color: var(--text-secondary); margin-bottom: 6px; }
+    .metric-value { font-size: 22px; font-weight: 600; color: var(--text); }
+    .metric-value.red { color: var(--red); }
+
+    .section-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1rem 1.25rem;
+      margin-bottom: 1.5rem;
+    }
+    .section-title {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 1rem;
+    }
+
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th {
+      text-align: left;
+      padding: 8px 10px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      border-bottom: 1px solid var(--border);
+    }
+    th.num { text-align: right; }
+    td { padding: 9px 10px; border-bottom: 1px solid var(--border); color: var(--text); }
+    td.num { text-align: right; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: var(--bg-secondary); }
+
+    input[type=number] {
+      width: 58px;
+      text-align: center;
+      padding: 5px 6px;
+      font-size: 13px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      transition: border-color 0.15s;
+    }
+    input[type=number]:focus { outline: none; border-color: var(--border-strong); }
+
+    .owed { font-weight: 600; }
+    .owed.pos { color: var(--red); }
+    .owed.zero { color: var(--text-secondary); font-weight: 400; }
+
+    .add-row { display: flex; gap: 8px; margin-top: 1rem; align-items: center; }
+    input[type=text] {
+      flex: 1;
+      padding: 7px 10px;
+      font-size: 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+    }
+    input[type=text]:focus { outline: none; border-color: var(--border-strong); }
+
+    .btn {
+      padding: 7px 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .btn:hover { background: var(--bg-secondary); }
+    .btn.danger {
+      color: var(--red);
+      border-color: transparent;
+      font-size: 12px;
+      padding: 4px 8px;
+    }
+    .btn.danger:hover { background: var(--red-bg); }
+
+    .wingard-card {
+      background: var(--bg-secondary);
+      border-radius: var(--radius-lg);
+      padding: 1rem 1.25rem;
+      margin-top: 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .wingard-label { font-size: 13px; color: var(--text-secondary); }
+    .wingard-name { font-size: 16px; font-weight: 600; color: var(--text); margin-top: 2px; }
+    .wingard-amount { font-size: 30px; font-weight: 600; color: var(--red); }
+
+    .grand-bar {
+      background: var(--bg-secondary);
+      border-radius: var(--radius-lg);
+      padding: 1rem 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.5rem;
+    }
+    .grand-label { font-size: 14px; color: var(--text-secondary); }
+    .grand-value { font-size: 28px; font-weight: 600; color: var(--text); }
+
+    .tabpanel { display: none; }
+    .tabpanel.active { display: block; }
+
+    @media (max-width: 480px) {
+      .summary-grid { grid-template-columns: 1fr 1fr; }
+      input[type=number] { width: 48px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>Volleyball Slices Tracker</h1>
+      <p>Missed serve = $1 owed &nbsp;·&nbsp; Ace = $1 off player's total &nbsp;·&nbsp; Wingard pays $1 per ace</p>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab(0)">Team 1</button>
+      <button class="tab" onclick="switchTab(1)">Team 2</button>
+      <button class="tab" onclick="switchTab(2)">Grand Total</button>
+    </div>
+
+    <div id="tab0" class="tabpanel active"></div>
+    <div id="tab1" class="tabpanel"></div>
+    <div id="tab2" class="tabpanel"></div>
+  </div>
+
+  <script>
+    const state = {
+      currentTab: 0,
+      teams: [
+        {
+          name: "Team 1",
+          players: [
+            { name: "Jesse Desiato", misses: 2, aces: 0 },
+            { name: "Zane Hess", misses: 6, aces: 6 },
+            { name: "Lucian King", misses: 6, aces: 5 },
+            { name: "Ethan Lair", misses: 3, aces: 2 },
+            { name: "Jed Neff", misses: 4, aces: 5 },
+            { name: "Mylan Smoker", misses: 6, aces: 5 },
+            { name: "Jaylon Stoltzfus", misses: 5, aces: 10 },
+            { name: "Ty Stoltzfus", misses: 5, aces: 2 },
+          ]
+        },
+        {
+          name: "Team 2",
+          players: [
+            { name: "Jesse Desiato", misses: 0, aces: 0 },
+            { name: "Jared Kauffman", misses: 5, aces: 4 },
+            { name: "Zach Landis", misses: 5, aces: 0 },
+            { name: "Judah Neff", misses: 6, aces: 2 },
+            { name: "Andrew Peckman", misses: 0, aces: 0 },
+            { name: "Mylan Smoker", misses: 4, aces: 0 },
+            { name: "Anthony Stoltzfus", misses: 3, aces: 3 },
+            { name: "Cameron Stoltzfus", misses: 0, aces: 0 },
+            { name: "Damien Stoltzfus", misses: 2, aces: 0 },
+            { name: "Jaylon Stoltzfus", misses: 10, aces: 2 },
+            { name: "Hayden Weaver", misses: 2, aces: 1 },
+          ]
+        }
+      ]
+    };
+
+    function playerOwed(p) { return Math.max(0, p.misses - p.aces); }
+    function teamTotal(team) { return team.players.reduce((s, p) => s + playerOwed(p), 0); }
+    function wingardTotal(team) { return team.players.reduce((s, p) => s + p.aces, 0); }
+
+    function switchTab(i) {
+      state.currentTab = i;
+      document.querySelectorAll('.tab').forEach((t, j) => t.classList.toggle('active', i === j));
+      document.querySelectorAll('.tabpanel').forEach((p, j) => p.classList.toggle('active', i === j));
+      render();
+    }
+
+    function render() {
+      const t = state.currentTab;
+      if (t === 2) { renderGrand(); return; }
+      renderTeam(t);
+    }
+
+    function renderTeam(ti) {
+      const team = state.teams[ti];
+      const el = document.getElementById('tab' + ti);
+      const tt = teamTotal(team);
+      const wt = wingardTotal(team);
+
+      const rows = team.players.map((p, pi) => {
+        const owed = playerOwed(p);
+        return `<tr>
+          <td>${p.name}</td>
+          <td class="num"><input type="number" min="0" value="${p.misses}" onchange="update(${ti},${pi},'misses',this.value)" /></td>
+          <td class="num"><input type="number" min="0" value="${p.aces}" onchange="update(${ti},${pi},'aces',this.value)" /></td>
+          <td class="num owed ${owed > 0 ? 'pos' : 'zero'}">$${owed}</td>
+          <td class="num"><button class="btn danger" onclick="removePlayer(${ti},${pi})">Remove</button></td>
+        </tr>`;
+      }).join('');
+
+      el.innerHTML = `
+        <div class="summary-grid">
+          <div class="metric"><div class="metric-label">Team owes</div><div class="metric-value red">$${tt}</div></div>
+          <div class="metric"><div class="metric-label">Wingard owes</div><div class="metric-value red">$${wt}</div></div>
+          <div class="metric"><div class="metric-label">Session total</div><div class="metric-value">$${tt + wt}</div></div>
+        </div>
+        <div class="section-card">
+          <div class="section-title">Players</div>
+          <table>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th class="num">Misses</th>
+                <th class="num">Aces</th>
+                <th class="num">Owes</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+          <div class="add-row">
+            <input type="text" id="newname${ti}" placeholder="Add player name…" onkeydown="if(event.key==='Enter')addPlayer(${ti})" />
+            <button class="btn" onclick="addPlayer(${ti})">+ Add player</button>
+          </div>
+        </div>
+        <div class="wingard-card">
+          <div>
+            <div class="wingard-label">Pays total aces this session</div>
+            <div class="wingard-name">Mr. Wingard</div>
+          </div>
+          <div class="wingard-amount">$${wt}</div>
+        </div>
+      `;
+    }
+
+    function renderGrand() {
+      const el = document.getElementById('tab2');
+      const t1team = teamTotal(state.teams[0]);
+      const t1wing = wingardTotal(state.teams[0]);
+      const t2team = teamTotal(state.teams[1]);
+      const t2wing = wingardTotal(state.teams[1]);
+      const grand = t1team + t1wing + t2team + t2wing;
+
+      const allRows = state.teams.flatMap((team, ti) =>
+        team.players
+          .filter(p => p.misses > 0 || p.aces > 0)
+          .map(p => `<tr>
+            <td>${p.name}</td>
+            <td style="color:var(--text-secondary);font-size:13px;">Team ${ti + 1}</td>
+            <td class="num">${p.misses}</td>
+            <td class="num">${p.aces}</td>
+            <td class="num owed ${playerOwed(p) > 0 ? 'pos' : 'zero'}">$${playerOwed(p)}</td>
+          </tr>`)
+      ).join('');
+
+      el.innerHTML = `
+        <div class="grand-bar">
+          <div class="grand-label">Grand total collected</div>
+          <div class="grand-value">$${grand}</div>
+        </div>
+        <div class="summary-grid">
+          <div class="metric"><div class="metric-label">Team 1 players</div><div class="metric-value red">$${t1team}</div></div>
+          <div class="metric"><div class="metric-label">Team 1 Wingard</div><div class="metric-value red">$${t1wing}</div></div>
+          <div class="metric"><div class="metric-label">Team 2 players</div><div class="metric-value red">$${t2team}</div></div>
+          <div class="metric"><div class="metric-label">Team 2 Wingard</div><div class="metric-value red">$${t2wing}</div></div>
+        </div>
+        <div class="section-card">
+          <div class="section-title">All players</div>
+          <table>
+            <thead><tr><th>Name</th><th>Team</th><th class="num">Misses</th><th class="num">Aces</th><th class="num">Owes</th></tr></thead>
+            <tbody>${allRows}</tbody>
+          </table>
+        </div>
+        <div class="wingard-card">
+          <div>
+            <div class="wingard-label">Total across both sessions</div>
+            <div class="wingard-name">Mr. Wingard</div>
+          </div>
+          <div class="wingard-amount">$${t1wing + t2wing}</div>
+        </div>
+      `;
+    }
+
+    function update(ti, pi, field, val) {
+      state.teams[ti].players[pi][field] = Math.max(0, parseInt(val) || 0);
+      render();
+    }
+
+    function addPlayer(ti) {
+      const inp = document.getElementById('newname' + ti);
+      const name = inp.value.trim();
+      if (!name) return;
+      state.teams[ti].players.push({ name, misses: 0, aces: 0 });
+      inp.value = '';
+      render();
+    }
+
+    function removePlayer(ti, pi) {
+      if (!confirm('Remove ' + state.teams[ti].players[pi].name + '?')) return;
+      state.teams[ti].players.splice(pi, 1);
+      render();
+    }
+
+    render();
+  </script>
+</body>
+</html>
